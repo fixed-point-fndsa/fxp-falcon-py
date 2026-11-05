@@ -11,8 +11,12 @@ import statistics
 import sys
 from pathlib import Path
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent  # experiments/
 sys.path.insert(0, str(HERE))
+
+from ntrugen_gamma_tables import CANDIDATES  # noqa: E402
 
 # (column, source csv, xlabel, paper threshold, power-of-two bound in fixed-point-c)
 PANELS = [
@@ -21,6 +25,24 @@ PANELS = [
     ("gamma_FG", "solved", r"$\|FFT(F),FFT(G)\|_\infty$", 3500, 4096),
     ("gamma_root", "solved", r"$\|FFT(k)\|_\infty$", 24, 32),
 ]
+
+# Candidate thresholds per panel, from CANDIDATES in ntrugen_gamma_tables.py.
+FIELD_IDX = {"gamma_fg": 0, "alpha_hybrid": 1, "gamma_FG": 2, "gamma_root": 3}
+# alpha_hybrid has a long tail (up to ~190) while the bounds are 4 to 6.5.
+LOGX_COLS = {"alpha_hybrid"}
+CAND_COLORS = ("#1e8449", "#7d3c98", "#b7950b", "#117a8b")
+
+
+def candidate_lines(n, col, paper):
+    """Distinct candidate thresholds for one panel, with their labels.
+    Values equal to the paper's are left out, the paper line covers them."""
+    seen = {}
+    for label, *vals in CANDIDATES.get(n, []):
+        v = vals[FIELD_IDX[col]]
+        if label == "512-literal" or v == paper:
+            continue
+        seen.setdefault(v, []).append(label)
+    return sorted(seen.items())
 
 
 def read_columns(path):
@@ -43,14 +65,24 @@ def plot_dist(n, tables_dir, logy=False):
     fig, axes = plt.subplots(2, 2, figsize=(11, 6.5))
     for ax, (col, src, xlabel, paper, pow2) in zip(axes.flat, PANELS):
         values = data[src][col]
-        ax.hist(values, bins=60, color="#3d6f9e")
+        if col in LOGX_COLS:
+            bins = np.logspace(np.log10(min(values)), np.log10(max(values)), 60)
+            ax.hist(values, bins=bins, color="#3d6f9e")
+            ax.set_xscale("log")
+        else:
+            ax.hist(values, bins=60, color="#3d6f9e")
         ax.axvline(paper, color="#c0392b", linestyle="--", linewidth=1.3,
                    label=f"paper: {paper:g}")
         if pow2 != paper:
             ax.axvline(pow2, color="#e67e22", linestyle=":", linewidth=1.3,
                        label=f"fixed-point-c: {pow2:g}")
+        cands = candidate_lines(n, col, paper)
+        for j, (v, labs) in enumerate(cands):
+            ax.axvline(v, color=CAND_COLORS[j % len(CAND_COLORS)],
+                       linestyle="-.", linewidth=1.2,
+                       label=f"{'/'.join(labs)}: <{v:.4g}")
         lo, hi = ax.get_xlim()
-        ax.set_xlim(lo, max(hi, pow2 * 1.05))
+        ax.set_xlim(lo, max([hi, pow2 * 1.05] + [v * 1.05 for v, _ in cands]))
         if logy:
             ax.set_yscale("log")
         ax.set_xlabel(xlabel)
