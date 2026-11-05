@@ -25,6 +25,9 @@ needed): `make figures` (all), or `make fig-{fft,div,ffldl,ffsampling}`.
 | `bench_pipeline_precision.py` | Deployed-path gate (n = 512, production functions on real filtered keys): per-stage absolute precision (gram / ffLDL / σ_i / target) vs 256-bit mpmath. Asserts a per-stage RMSE ceiling + `sig_mism == 0`, so it exits non-zero on a precision regression. Also writes a CSV + figure. |
 | `test_ffsampling_fxp.py` | `ffsampling_fxp` vs reference `ffsampling_fft` under shared RNG; 200 trials × 2 modes (std + tweak), bit-for-bit. |
 | `simulate_ntrugen.py` | Runs NTRUGen and counts rejections at each paper Check (reproduces the paper's rejection table). |
+| `simulate_ntrugen_dist.py` | Same campaign, but records each check's value instead of enforcing it (only alpha_GPV / NTT / NTRUSolve gate), writing per-attempt, per-solved-key and summary CSVs — so candidate thresholds can be scored afterwards without re-running NTRUSolve. `--jobs N` spreads the run over processes; `--solve-timeout` skips the rare hour-long reductions. |
+| `plot_ntrugen_dist.py` | Histograms of the four observables from those CSVs, with the paper thresholds, the power-of-two bounds, and the candidate tuples marked. |
+| `ntrugen_gamma_tables.py` | Scores candidate gamma tuples on those CSVs: the derived m budgets and acceptance per tuple, and the rejection counts per 1000 accepted keys (the paper's rejection table). Holds the n = 1024 candidates. |
 
 (samplerz byte-identity is gated in the pytest suite, [`tests/test_samplerz_fxp.py`](../tests/test_samplerz_fxp.py) — 2000 fixed-seed trials over magnitude tiers with near-integer concentration. The former `experiments/test_samplerz_fxp.py` duplicated that property and added a distributional check strictly implied by byte-identity; removed.)
 

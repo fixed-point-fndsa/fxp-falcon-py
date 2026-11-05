@@ -74,19 +74,23 @@ def derive(p: Params) -> dict:
     add("M_QT_COEF", (p.q - 1) / 2, True, "|qt| <= (q-1)/2", "mod+- q centering")
     add("M_POINT_COEF", p.q - 1, True, "point in [0, q)", "hash_to_point")
     add("M_CQ_COEF", 1, False, "c/q <= (q-1)/q < 1", "coefficient-domain /q")
-    # FFT-domain B0 rows (check thresholds: strict sups). Also the FIXED-m FFT
-    # tag AND load tag for f,g / F,G — no separate coefficient-load budget
-    # (‖f,g‖ ≤ 17 < 2^8, ‖F,G‖ ≤ 127 < 2^12 fit these, so the load is exact).
+    # FFT-domain B0 rows. All four keygen checks are strict (reject at
+    # >= gamma): several n=1024 thresholds sit exactly on a power of two,
+    # and the format range |x| < 2^m is half-open. At the n=512 values both
+    # forms give the same m.
+    # Also the FIXED-m FFT tag AND load tag for f,g / F,G — no separate
+    # coefficient-load budget (‖f,g‖ ≤ 17 < 2^8, ‖F,G‖ ≤ 127 < 2^12 fit
+    # these, so the load is exact).
     add("M_B_FG", p.gamma_fg, False, "||fft(f,g)|| < gamma_fg", "Check 1b")
-    add("M_B_FG_UP", p.gamma_FG, True, "||fft(F,G)|| <= gamma_FG", "Check 3")
+    add("M_B_FG_UP", p.gamma_FG, False, "||fft(F,G)|| < gamma_FG", "Check 3")
     # Root Gram.
     # (M_G00 collapsed into M_D on 2026-07-05: g00 < 2*gamma_fg^2 = 2^16.99 is
     # emitted directly at M_D=18, removing the root D00 widen.)
     add("M_G01", 2 * p.gamma_fg * p.gamma_FG, False, "|g10| < 2*gamma_fg*gamma_FG", "Checks 1b+3")
     # ffLDL tree.
-    add("M_L10_ROOT", p.gamma_root, True, "||L10_root|| <= gamma_root", "Check 4")
+    add("M_L10_ROOT", p.gamma_root, False, "||L10_root|| < gamma_root", "Check 4")
     add("M_L10_INNER", 1, False, "|L10| < 1", "Lemma 9")
-    add("M_D", p.alpha_h ** 2 * p.q, True, "D_ii <= alpha_h^2*q", "Lemma 9 (Check 2)")
+    add("M_D", p.alpha_h ** 2 * p.q, False, "D_ii < alpha_h^2*q", "Lemma 9 (Check 2)")
     add("M_D_LEAF", p.alpha_gpv ** 2 * p.q, True, "D_leaf <= 1.17^2*q", "gs_norm (final leaves)")
     add("M_NORM_OUT", 1, False, "1/sigma_i, dss, ccs < 1", "sigma_i > 1 (gs_norm)")
     # ffsampling (uniform budgets; Lemma 13 tail bounds, treated as sups).
